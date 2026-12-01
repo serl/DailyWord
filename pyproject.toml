@@ -7,7 +7,7 @@ dependencies = [
   "django==6.0.8",
   "django-typer==4.1.1",
   "environs[django]==15.2.0",
-  "gunicorn==26.2.0",
+  "gunicorn==27.0.1",
   "pillow==13.0.0",
   "psycopg[binary]==3.3.6",
   "requests==2.34.2",
