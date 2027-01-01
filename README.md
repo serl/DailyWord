@@ -133,6 +133,12 @@ Clone this repository in the `/addons` directory of your Home Assistant device a
 To display the Daily Word using ESPHome, here's the relevant snippet:
 
 ```yaml
+wifi:
+  # your network's configuration
+  on_connect:
+    then: # refresh when the device connects, including after a reboot
+      - component.update: image_cmp
+
 binary_sensor:
   - platform: gpio
     pin: ...
