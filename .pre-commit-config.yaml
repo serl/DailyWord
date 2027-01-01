@@ -1,4 +1,6 @@
 ---
+exclude: ^(CHANGELOG\.md|\.release-please-manifest\.json)$
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -26,7 +28,6 @@ repos:
     hooks:
       - id: rumdl
         args: [--fix]
-        exclude: ^CHANGELOG\.md$
 
   - repo: https://github.com/adrienverge/yamllint.git
     rev: v1.38.0
