@@ -6,6 +6,11 @@ on: # yamllint disable-line rule:truthy
     branches:
       - main
   pull_request:
+    # The files changed by release PRs, where CI would wait for a manual approval. release.yml marks the required checks as passed instead.
+    paths-ignore:
+      - .release-please-manifest.json
+      - CHANGELOG.md
+      - config.yaml
 
 permissions:
   contents: read
