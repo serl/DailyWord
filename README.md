@@ -96,7 +96,7 @@ Exposed port: `8000`.
 ### Home Assistant app
 
 You can deploy this as Home Assistant app as well. It's very much a work-in-progress as everything else.
-To do so, clone this repository in your local `/addons` directory, then go to the app store, refresh the repository and you should see "Daily Word" as a local app.
+To do so, go to the app store, open the repositories dialog and add `https://github.com/serl/DailyWord`. You should then see "Daily Word" among the available apps.
 
 Currently, it'll just run the Django server on your Home Assistant device, on port 32459.
 
@@ -107,3 +107,21 @@ uv run django-admin dumpdata --indent 2 --exclude auth.permission --exclude cont
 ```
 
 Then, upload this file to your Home Assistant device in `/share`. The container will pick it up and load the data at startup. **Delete the file** after that to avoid loading it again on next startups.
+
+#### Releasing a new version
+
+Bump `version` in `config.yaml`. Once that lands on `main`, the `publish.yml` workflow builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
+
+This image is specific to Home Assistant: use the `Dockerfile` for any other deployment.
+
+Images are signed with [Cosign](https://docs.sigstore.dev/cosign/). To verify that one was built by this repository:
+
+```bash
+cosign verify ghcr.io/serl/dailyword:<version> \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/serl/DailyWord/.github/workflows/publish.yml@refs/heads/main
+```
+
+#### Testing local changes
+
+Clone this repository in the `/addons` directory of your Home Assistant device and remove the `image` line from `config.yaml`, so that the app is built from source instead of being pulled. After refreshing the app store, you should see "Daily Word" as a local app.

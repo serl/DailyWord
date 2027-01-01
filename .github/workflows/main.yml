@@ -121,7 +121,7 @@ jobs:
           docker build -t dailyword:test .
 
   home-assistant-build:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-26.04-arm
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -129,12 +129,11 @@ jobs:
           persist-credentials: false
 
       - name: Test build
-        uses: home-assistant/builder@2026.03.2 # zizmor: ignore[unpinned-uses] this needs to be pinned to a version, since it's used both for the action and the underlying Docker image
+        uses: home-assistant/builder/actions/build-image@7412f0023ea9b6e58e8bb5059f1660f51376f49a # 2026.09.0
         with:
-          args: |
-            --test \
-            --amd64 \
-            --aarch64 \
-            --target . \
-            --image dailyword \
-            --docker-hub serl
+          arch: aarch64
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          cosign: "false"
+          image: ghcr.io/serl/aarch64-dailyword
+          image-tags: test
+          version: test
