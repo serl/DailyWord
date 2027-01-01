@@ -110,7 +110,19 @@ Then, upload this file to your Home Assistant device in `/share`. The container 
 
 #### Releasing a new version
 
-Bump `version` in `config.yaml`. Once that lands on `main`, the `publish.yml` workflow builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
+Bump `version` in `config.yaml` and describe the changes in `CHANGELOG.md`, which Home Assistant shows when offering the update:
+
+```markdown
+## 0.0.2
+
+Released on 2027-01-31.
+
+- What changed
+```
+
+Keep only the version number in the heading: with anything else there, such as the date, Home Assistant shows the whole changelog instead of the new entries.
+
+Once that lands on `main`, the `publish.yml` workflow builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
 
 If publishing fails, re-run the failed jobs. If the failure needs a code change, bump `version` again along with the fix.
 
