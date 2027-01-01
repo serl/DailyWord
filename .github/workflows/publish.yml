@@ -2,18 +2,10 @@
 name: Publish Home Assistant app
 
 on: # yamllint disable-line rule:truthy
-  push:
-    branches:
-      - main
-    paths:
-      - config.yaml
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: publish
-  cancel-in-progress: false
 
 env:
   IMAGE_NAME: dailyword

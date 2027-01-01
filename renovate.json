@@ -1,12 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["local>serl/renovate-config"],
+  "semanticCommits": "enabled",
   "packageRules": [
     {
       "description": "We update these packages manually",
       "matchPackageNames": ["django", "postgres"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
+    },
+    {
+      "description": "The base image ships with the app, so its updates must trigger a release",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["python"],
+      "semanticCommitType": "fix"
     }
   ]
 }

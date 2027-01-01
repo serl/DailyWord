@@ -3,7 +3,7 @@
 name: Daily Word
 description: Learn every day a new word
 url: https://github.com/serl/DailyWord/
-version: 0.0.1
+version: 0.0.1 # x-release-please-version
 slug: dailyword
 image: ghcr.io/serl/dailyword
 arch:

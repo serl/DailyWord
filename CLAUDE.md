@@ -87,9 +87,9 @@ uv run django-admin generate_words <slug> --count=10 --dry-run
 
 ## Home Assistant app
 
-The repo root doubles as a Home Assistant app repository: `repository.yaml` describes the repository, `config.yaml` the app. Bumping `version` in `config.yaml` on `main` triggers `.github/workflows/publish.yml`, which pushes signed multi-arch images to `ghcr.io/serl/dailyword` using only the workflow's `GITHUB_TOKEN`. Existing version tags are never overwritten, so changes only reach users after a version bump.
+The repo root doubles as a Home Assistant app repository: `repository.yaml` describes the repository, `config.yaml` the app.
 
-Every version bump needs a `CHANGELOG.md` entry, newest first: a `## <version>` heading with nothing else in it (Home Assistant matches it exactly to pick the notes to show), then a `Released on <YYYY-MM-DD>.` line, then the changes.
+Releases go through release-please (`.github/workflows/release.yml`): merging its release PR tags the version and calls `publish.yml`, which pushes signed multi-arch images to `ghcr.io/serl/dailyword` using only the workflow's `GITHUB_TOKEN`. Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in `config.yaml` by hand. Only `feat`, `fix` and breaking changes trigger a release, and users read their subject line in the update notes.
 
 Passing the `BUILD_ARCH`/`BUILD_VERSION` build args turns the image into its Home Assistant variant (runs as root, reads `/data/options.json`).
 

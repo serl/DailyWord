@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "initial-version": "0.0.1",
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "extra-files": [{ "type": "generic", "path": "config.yaml" }]
+    }
+  }
+}

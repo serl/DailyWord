@@ -110,21 +110,11 @@ Then, upload this file to your Home Assistant device in `/share`. The container 
 
 #### Releasing a new version
 
-Bump `version` in `config.yaml` and describe the changes in `CHANGELOG.md`, which Home Assistant shows when offering the update:
+[release-please](https://github.com/googleapis/release-please) keeps a release PR open with the next version and its changelog, which Home Assistant shows when offering the update. Both come from the [Conventional Commits](https://www.conventionalcommits.org/) on `main`: only `feat`, `fix` and breaking changes trigger a release.
 
-```markdown
-## 0.0.2
+To release, open that PR, select "Approve workflows to run", wait for the checks and merge it. This creates the GitHub release, then builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
 
-Released on 2027-01-31.
-
-- What changed
-```
-
-Keep only the version number in the heading: with anything else there, such as the date, Home Assistant shows the whole changelog instead of the new entries.
-
-Once that lands on `main`, the `publish.yml` workflow builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
-
-If publishing fails, re-run the failed jobs. If the failure needs a code change, bump `version` again along with the fix.
+If publishing fails, re-run the failed jobs. If the failure needs a code change, merge it as a `fix` and release again.
 
 This image is specific to Home Assistant: use the `Dockerfile` for any other deployment.
 
