@@ -30,7 +30,10 @@ Passing the `BUILD_ARCH`/`BUILD_VERSION` build args turns the image into its Hom
 
 Merging the release-please PR tags the version and publishes the images (`release.yml`, then `publish.yml`). Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in `config.yaml` by hand.
 
-The jobs in `main.yml` are the required status checks on `main`. `release.yml` marks them as passed on the release PR, where CI doesn't run: when renaming or adding one, update that list and the ruleset.
+The jobs in `main.yml` are the required status checks on `main`. CI doesn't run on PRs that only change the files release-please edits (`paths-ignore`), and `release.yml` marks the checks as passed on the release PR:
+
+- When renaming or adding a job, update the list in `release.yml` and the ruleset.
+- A PR that only changes `config.yaml` can't be merged, because its checks stay pending: change another file too.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) with a subject of at most 72 characters. Every type ends up in the release notes that users read, and commits without a type are ignored.
 
