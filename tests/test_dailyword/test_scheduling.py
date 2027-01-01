@@ -23,6 +23,7 @@ from dailyword.scheduling import (
 TODAY = date(2024, 6, 15)
 YESTERDAY = TODAY - timedelta(days=1)
 TOMORROW = TODAY + timedelta(days=1)
+NEXT_WEEK = TODAY + timedelta(days=7)
 
 
 @pytest.fixture(autouse=True)
@@ -247,7 +248,7 @@ class TestNextWord:
         for word in easy:
             WordProgress.objects.create(word=word, step=4, due_on=None)
         for word in (first, second):
-            WordProgress.objects.create(word=word, step=1, due_on=TOMORROW)
+            WordProgress.objects.create(word=word, step=1, due_on=NEXT_WEEK)
 
         shown = []
         for _ in range(4):
@@ -257,10 +258,18 @@ class TestNextWord:
         assert set(shown[:2]) == {first, second}
         assert shown[2:] == shown[:2]
 
-    def test_press_always_changes_the_word(self, dictionary, add_words):
+    def test_word_due_tomorrow_is_not_shown_today(self, dictionary, add_words):
         easy, learning = add_words(2)
         WordProgress.objects.create(word=easy, step=4, due_on=None)
         WordProgress.objects.create(word=learning, step=1, due_on=TOMORROW)
+
+        assert current_showing(dictionary, TODAY).word == easy
+        assert current_showing(dictionary, TOMORROW).word == learning
+
+    def test_press_always_changes_the_word(self, dictionary, add_words):
+        easy, learning = add_words(2)
+        WordProgress.objects.create(word=easy, step=4, due_on=None)
+        WordProgress.objects.create(word=learning, step=1, due_on=NEXT_WEEK)
         assert current_showing(dictionary, TODAY).word == learning
 
         mark_known(dictionary, TODAY)

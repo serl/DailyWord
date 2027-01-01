@@ -83,7 +83,7 @@ class ButtonView(View):
         expected = f"Bearer {settings.API_TOKEN}"
         received = request.headers.get("Authorization", "")
         if not settings.API_TOKEN or not secrets.compare_digest(
-            received.encode(), expected.encode()
+            received.encode("latin-1"), expected.encode()
         ):
             return HttpResponseForbidden()
 

@@ -225,6 +225,14 @@ class TestButtonView:
         showing.refresh_from_db()
         assert not showing.result
 
+    def test_accepts_a_token_with_accents(self, client, showing, settings):
+        settings.API_TOKEN = "clé"
+        as_decoded_by_wsgi = "Bearer clé".encode().decode("latin-1")
+
+        response = client.post(self.URL, headers={"Authorization": as_decoded_by_wsgi})
+
+        assert response.status_code == 204
+
     def test_disabled_without_a_configured_token(self, client, showing, settings):
         settings.API_TOKEN = ""
 

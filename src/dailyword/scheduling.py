@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from django.db import transaction
-from django.db.models import F, Max
+from django.db.models import F, Max, Q
 from django.utils import timezone
 
 from .models import INTERVAL_DAYS, Dictionary, Showing, Word, WordProgress
@@ -145,16 +145,21 @@ def _pick_next(dictionary: Dictionary, today: date, *, prefer_new: bool) -> Word
         .first()
     )
     new = least_recently_shown.filter(progress=None).first()
-    learning = least_recently_shown.filter(
+    is_learning = Q(
         progress__step__lte=LAST_LEARNING_STEP, progress__due_on__isnull=False
     )
-    if prefer_new and new and learning.count() < LEARNING_POOL_SIZE:
+    learning_count = dictionary.words.filter(is_learning).count()
+    if prefer_new and new and learning_count < LEARNING_POOL_SIZE:
         return new
 
     last = dictionary.showings.order_by("-pk").first()
+    early = least_recently_shown.exclude(pk=last.word_id if last else None).exclude(
+        progress__due_on=today + timedelta(days=1)
+    )
     return (
         due
         or new
-        or learning.exclude(pk=last.word_id if last else None).first()
+        or early.filter(is_learning).first()
+        or early.first()
         or least_recently_shown.first()
     )

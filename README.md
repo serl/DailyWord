@@ -82,14 +82,14 @@ curl -X POST -H "Authorization: Bearer $API_TOKEN" http://127.0.0.1:8000/<slug>/
 
 If you pressed by mistake, `/<slug>/undo/` works the same way: it brings the word back as if nothing happened. Repeat it to go back further, up to the last word that changed on its own at midnight.
 
-Both endpoints are disabled until you set `API_TOKEN`. Presses are ignored for 5 seconds after the word changes, so that a double press can't skip a word you haven't seen.
+Both endpoints are disabled until you set `API_TOKEN`. `known` is ignored for 5 seconds after the word changes, so that a double press can't skip a word you haven't seen.
 
 |              | Press                                                     | No press by midnight    |
 | ------------ | --------------------------------------------------------- | ----------------------- |
 | **New word** | Hidden, with one check after 60 days                      | Comes back after 2 days |
 | **Review**   | Comes back after 3, 7, 16, then 35 days, then never again | Goes back one step      |
 
-Words to review come first, then new ones, then the ones you're still learning. After a missed review a new word gets a turn, unless you're already learning 15 words.
+Words to review come first, then new ones, then the ones you're still learning, ahead of schedule: pressing on those doesn't change when they come back. After a missed review a new word gets a turn, unless you're already learning 15 words.
 
 Until the first press, a dictionary shows all its words once before repeating any.
 
