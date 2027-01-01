@@ -25,3 +25,4 @@ options:
 schema:
   openrouter_api_key: str
   openrouter_text_model: str?
+  api_token: password?

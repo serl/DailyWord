@@ -1,12 +1,13 @@
 import io
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 from PIL import Image
 
-from dailyword.models import Dictionary, Word
+from dailyword.models import Dictionary, Showing, Word
 from dailyword.views import PngResponse
 
 
@@ -143,3 +144,74 @@ class TestDailyWordImageView:
         assert second.status_code == 200
         assert second["ETag"] != first["ETag"]
         assert second.content != first.content
+
+    def test_loading_the_image_never_changes_the_word(self, client, dictionary, word):
+        Word.objects.create(dictionary=dictionary, word="Other", definition="Other")
+
+        first = client.get("/test-dictionary/512x256/")
+        second = client.get("/test-dictionary/512x256/")
+
+        assert first.content == second.content
+        assert Showing.objects.count() == 1
+
+
+class TestKnownView:
+    URL = "/test-dictionary/known/"
+    HEADERS = {"Authorization": "Bearer s3cret"}
+
+    @pytest.fixture(autouse=True)
+    def api_token(self, settings):
+        settings.API_TOKEN = "s3cret"
+
+    @pytest.fixture
+    def showing(self, client, dictionary, word):
+        Word.objects.create(dictionary=dictionary, word="Other", definition="Other")
+        client.get("/test-dictionary/512x256/")
+        Showing.objects.update(created_at=timezone.now() - timedelta(minutes=1))
+        return Showing.objects.get()
+
+    def test_moves_to_the_next_word(self, showing):
+        client = Client(enforce_csrf_checks=True)
+        before = client.get("/test-dictionary/512x256/")
+
+        response = client.post(self.URL, headers=self.HEADERS)
+
+        assert response.status_code == 204
+        showing.refresh_from_db()
+        assert showing.result == Showing.Result.KNOWN
+        assert client.get("/test-dictionary/512x256/").content != before.content
+
+    def test_get_is_not_allowed(self, client, showing):
+        response = client.get(self.URL, headers=self.HEADERS)
+
+        assert response.status_code == 405
+        showing.refresh_from_db()
+        assert not showing.result
+
+    @pytest.mark.parametrize(
+        "headers",
+        [
+            {},
+            {"Authorization": "s3cret"},
+            {"Authorization": "Bearer wrong"},
+            {"Authorization": "Bearer é"},
+        ],
+    )
+    def test_requires_the_token(self, client, showing, headers):
+        response = client.post(self.URL, headers=headers)
+
+        assert response.status_code == 403
+        showing.refresh_from_db()
+        assert not showing.result
+
+    def test_disabled_without_a_configured_token(self, client, showing, settings):
+        settings.API_TOKEN = ""
+
+        response = client.post(self.URL, headers={"Authorization": "Bearer "})
+
+        assert response.status_code == 403
+
+    def test_dictionary_not_found(self, client, db):
+        response = client.post("/nonexistent/known/", headers=self.HEADERS)
+
+        assert response.status_code == 404

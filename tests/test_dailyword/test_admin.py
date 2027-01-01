@@ -2,7 +2,7 @@ import pytest
 from django.contrib.admin.sites import AdminSite
 
 from dailyword.admin import DictionaryAdmin
-from dailyword.models import Dictionary, Word
+from dailyword.models import Dictionary, Word, WordProgress
 
 
 @pytest.fixture
@@ -104,3 +104,10 @@ class TestAdminIntegration:
         assert response.status_code == 200
         content = response.content.decode()
         assert "Example Word" in content
+
+    def test_word_change_page_can_reset_progress(self, admin_client, word):
+        WordProgress.objects.create(word=word, step=5, due_on=None)
+
+        response = admin_client.get(f"/admin/dailyword/word/{word.id}/change/")
+
+        assert 'name="progress-0-DELETE"' in response.content.decode()

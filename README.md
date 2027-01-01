@@ -7,6 +7,7 @@ A Django application for learning new words with AI-generated definitions and im
 - **Dictionaries**: Organize words into themed collections
 - **Words**: Store vocabulary with definitions, examples, pronunciation, and images
 - **Daily Word API**: Get a different word each day for any dictionary
+- **Spaced repetition**: Press a button to skip the words you know, and see the difficult ones more often
 - **Admin Interface**: Full Django admin for managing all content
 
 ## Setup
@@ -71,6 +72,42 @@ Options:
 - `--count`: Number of words to generate (default: 10)
 - `--dry-run`: Preview words without saving
 
+## Learning with a button
+
+`/<slug>/<width>x<height>/` returns the image of the current word, which changes every day. To skip a word you already know, send this request and load the image again:
+
+```bash
+curl -X POST -H "Authorization: Bearer $API_TOKEN" http://127.0.0.1:8000/<slug>/known/
+```
+
+The endpoint is disabled until you set `API_TOKEN`. Presses are ignored for 5 seconds after the word changes, so that a double press can't skip a word you haven't seen.
+
+|              | Press                                                     | No press by midnight    |
+| ------------ | --------------------------------------------------------- | ----------------------- |
+| **New word** | Hidden, with one check after 60 days                      | Comes back after 2 days |
+| **Review**   | Comes back after 3, 7, 16, then 35 days, then never again | Goes back one step      |
+
+Words to review come first, then new ones. After a missed review a new word gets a turn, unless you're already learning 15 words.
+
+Until the first press, a dictionary shows all its words once before repeating any.
+
+To undo a press, edit or delete the progress at the bottom of the word's admin page.
+
+### Home Assistant configuration
+
+Set `api_token` in the app configuration, then add this to `configuration.yaml`:
+
+```yaml
+rest_command:
+  dailyword_known:
+    url: http://localhost:32459/<slug>/known/
+    method: post
+    headers:
+      Authorization: Bearer <api_token>
+```
+
+In the automation of your button, call `rest_command.dailyword_known` first, then refresh the display.
+
 ## Running Tests
 
 Run all tests with coverage:
@@ -103,7 +140,7 @@ Currently, it'll just run the Django server on your Home Assistant device, on po
 Since I don't understand yet if/how to run commands on the container deployed with this strategy, in order to fill users/dictionaries/words, you can run the app locally, then export the data using this command:
 
 ```bash
-uv run django-admin dumpdata --indent 2 --exclude auth.permission --exclude contenttypes --exclude sessions --output dailyword.json
+uv run django-admin dumpdata --indent 2 --exclude auth.permission --exclude contenttypes --exclude sessions --exclude dailyword.wordprogress --exclude dailyword.showing --output dailyword.json
 ```
 
 Then, upload this file to your Home Assistant device in `/share`. The container will pick it up and load the data at startup. **Delete the file** after that to avoid loading it again on next startups.

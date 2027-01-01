@@ -59,7 +59,7 @@ def generate_word_image(
     word: Word,
     width: int,
     height: int,
-    yesterday_word: Word | None = None,
+    previous_word: Word | None = None,
 ) -> bytes:
     """Generate a grayscale PNG image with word details using Pillow."""
     img = Image.new("L", (width, height), WHITE)
@@ -118,21 +118,21 @@ def generate_word_image(
             draw.text((padding, y), line, font=body_italic_font, fill=BLACK)
             y += int(body_size * 1.4)
 
-    # Yesterday's word section
-    if yesterday_word:
+    # Previous word section
+    if previous_word:
         y += int(body_size * 0.8)
         # Divider line
         draw.line([(padding, y), (width - padding, y)], fill=DIVIDER_GRAY, width=1)
         y += int(body_size * 0.8)
 
-        yesterday_title = f"Yesterday: {yesterday_word.word}"
-        if yesterday_word.pronunciation:
-            yesterday_title += f"  /{yesterday_word.pronunciation}/"
-        draw.text((padding, y), yesterday_title, font=body_bold_font, fill=GRAY)
+        previous_title = f"Previous: {previous_word.word}"
+        if previous_word.pronunciation:
+            previous_title += f"  /{previous_word.pronunciation}/"
+        draw.text((padding, y), previous_title, font=body_bold_font, fill=GRAY)
         y += int(body_size * 1.4)
 
         for line in _wrap_text(
-            yesterday_word.example_sentence, body_font, max_text_width
+            previous_word.example_sentence, body_font, max_text_width
         ):
             draw.text((padding, y), line, font=body_font, fill=GRAY)
             y += int(body_size * 1.4)

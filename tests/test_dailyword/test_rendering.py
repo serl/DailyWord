@@ -40,8 +40,8 @@ def word_minimal(dictionary):
 
 
 @pytest.fixture
-def yesterday_word(dictionary):
-    """Create a second word to use as yesterday's word."""
+def previous_word(dictionary):
+    """Create a second word to use as the previous word."""
     return Word(
         dictionary=dictionary,
         word="Serendipity",
@@ -63,8 +63,8 @@ class TestGenerateWordImage:
 
         assert image_data == snapshot_png
 
-    def test_with_yesterday_word_800x600(self, word, yesterday_word, snapshot_png):
-        image_data = generate_word_image(word, 800, 600, yesterday_word)
+    def test_with_previous_word_800x600(self, word, previous_word, snapshot_png):
+        image_data = generate_word_image(word, 800, 600, previous_word)
 
         img = Image.open(io.BytesIO(image_data))
         assert img.format == "PNG"
@@ -73,8 +73,8 @@ class TestGenerateWordImage:
 
         assert image_data == snapshot_png
 
-    def test_with_yesterday_word_960x540(self, word, yesterday_word, snapshot_png):
-        image_data = generate_word_image(word, 960, 540, yesterday_word)
+    def test_with_previous_word_960x540(self, word, previous_word, snapshot_png):
+        image_data = generate_word_image(word, 960, 540, previous_word)
 
         img = Image.open(io.BytesIO(image_data))
         assert img.format == "PNG"
@@ -83,14 +83,14 @@ class TestGenerateWordImage:
 
         assert image_data == snapshot_png
 
-    def test_with_yesterday_word_no_pronunciation(self, word, dictionary, snapshot_png):
-        yesterday = Word(
+    def test_with_previous_word_no_pronunciation(self, word, dictionary, snapshot_png):
+        previous = Word(
             dictionary=dictionary,
             word="Laconic",
             definition="Using very few words.",
             example_sentence="His laconic reply ended the debate.",
         )
-        image_data = generate_word_image(word, 800, 600, yesterday)
+        image_data = generate_word_image(word, 800, 600, previous)
 
         img = Image.open(io.BytesIO(image_data))
         assert img.format == "PNG"
@@ -99,14 +99,14 @@ class TestGenerateWordImage:
 
         assert image_data == snapshot_png
 
-    def test_with_yesterday_word_no_example(self, word, dictionary, snapshot_png):
-        yesterday = Word(
+    def test_with_previous_word_no_example(self, word, dictionary, snapshot_png):
+        previous = Word(
             dictionary=dictionary,
             word="Laconic",
             definition="Using very few words.",
             pronunciation="luh-KON-ik",
         )
-        image_data = generate_word_image(word, 800, 600, yesterday)
+        image_data = generate_word_image(word, 800, 600, previous)
 
         img = Image.open(io.BytesIO(image_data))
         assert img.format == "PNG"
