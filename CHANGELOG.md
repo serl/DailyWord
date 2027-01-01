@@ -1,6 +1,8 @@
 # Changelog
 
-## [0.0.2](https://github.com/serl/DailyWord/compare/v0.0.1...v0.0.2) (2027-01-01)
+## 0.0.2
+
+Released on 2027-01-01.
 
 
 ### Performance Improvements
