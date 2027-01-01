@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "deptry==0.25.1",
+  "diff-cover==12.0.0",
   "django-coverage-plugin==3.2.2",
   "django-upgrade==1.33.0",
   "pytest==9.2.0",
@@ -35,8 +36,13 @@ build-backend = "setuptools.build_meta"
 [tool.coverage.run]
 core = "ctrace"  # ctrace is needed to use plugins
 branch = true
+source = ["src", "tests"]
 plugins = ["django_coverage_plugin"]
-omit = [".venv/*"]
+omit = [
+  "src/*.egg-info/*",
+  "src/config/static_root/*",
+  "src/config/wsgi.py",
+]
 
 [tool.coverage.report]
 show_missing = true
