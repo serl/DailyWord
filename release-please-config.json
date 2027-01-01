@@ -3,6 +3,7 @@
   "release-type": "simple",
   "always-update": true,
   "initial-version": "0.0.1",
+  "bootstrap-sha": "5bea6caf39376fb467153d8f63ef3c0a5a753b15",
   "include-component-in-tag": false,
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
