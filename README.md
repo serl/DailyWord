@@ -112,6 +112,8 @@ Then, upload this file to your Home Assistant device in `/share`. The container 
 
 Bump `version` in `config.yaml`. Once that lands on `main`, the `publish.yml` workflow builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
 
+If publishing fails, re-run the failed jobs. If the failure needs a code change, bump `version` again along with the fix.
+
 This image is specific to Home Assistant: use the `Dockerfile` for any other deployment.
 
 Images are signed with [Cosign](https://docs.sigstore.dev/cosign/). To verify that one was built by this repository:

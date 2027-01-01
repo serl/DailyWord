@@ -10,6 +10,13 @@ if [[ $HOME_ASSISTANT_BUILD ]]; then
         python -c "import json; options = json.loads(open('/data/options.json').read()); print(options.get('$1', ''))"
     }
 
+    secret_key_file=/data/secret_key
+    if [[ ! -s $secret_key_file ]]; then
+        (umask 077 && python -c "import secrets; print(secrets.token_urlsafe(50))" >"$secret_key_file")
+    fi
+    SECRET_KEY="$(<"$secret_key_file")"
+    export SECRET_KEY
+
     export OPENROUTER_API_KEY="$(get_option "openrouter_api_key")"
     export OPENROUTER_TEXT_MODEL="$(get_option "openrouter_text_model")"
     export HOME_ASSISTANT_INGRESS_ENABLED=true

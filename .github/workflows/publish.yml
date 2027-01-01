@@ -100,4 +100,3 @@ jobs:
           image-tags: |
             ${{ needs.prepare.outputs.version }}
             latest
-          skip-existing: ${{ needs.prepare.outputs.version }}
