@@ -7,7 +7,7 @@ if [[ $HOME_ASSISTANT_BUILD ]]; then
     export ALLOWED_HOSTS='*'
 
     get_option() {
-        python -c "import json; options = json.loads(open('/data/options.json').read()); print(options.get('$1', ''))"
+        python -c "import json; options = json.loads(open('/data/options.json').read()); print(options.get('$1') or '')"
     }
 
     secret_key_file=/data/secret_key
@@ -19,6 +19,7 @@ if [[ $HOME_ASSISTANT_BUILD ]]; then
 
     export OPENROUTER_API_KEY="$(get_option "openrouter_api_key")"
     export OPENROUTER_TEXT_MODEL="$(get_option "openrouter_text_model")"
+    export API_TOKEN="$(get_option "api_token")"
     export HOME_ASSISTANT_INGRESS_ENABLED=true
 fi
 

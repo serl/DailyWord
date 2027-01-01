@@ -100,6 +100,9 @@ DATABASES = {
     ),
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True
+if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":  # pragma: no cover
+    # Without this, concurrent requests that read and then write fail with "database is locked".
+    DATABASES["default"].setdefault("OPTIONS", {})["transaction_mode"] = "IMMEDIATE"
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
@@ -197,6 +200,8 @@ CACHES = {
     "default": env.dj_cache_url("CACHE_URL", default="locmem://"),
 }
 
+
+API_TOKEN = env.str("API_TOKEN", default="")
 
 # OpenRouter API configuration
 OPENROUTER_API_KEY = env.str("OPENROUTER_API_KEY", default="")

@@ -1,9 +1,10 @@
 from datetime import date
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 
-from dailyword.models import Dictionary, Word
+from dailyword.models import Dictionary, Showing, Word, WordProgress
 
 
 @pytest.fixture
@@ -54,61 +55,6 @@ class TestDictionary:
 
         names = list(Dictionary.objects.values_list("name", flat=True))
         assert names == ["Apple", "Mango", "Zebra"]
-
-    def test_get_word_for_date_empty_dictionary(self, dictionary):
-        result = dictionary.get_word_for_date(date(2024, 1, 1))
-        assert result is None
-
-    def test_get_word_for_date_single_word(self, dictionary, word):
-        result = dictionary.get_word_for_date(date(2024, 1, 1))
-        assert result == word
-
-    def test_get_word_for_date_deterministic(self, dictionary):
-        # Create multiple words
-        for i in range(10):
-            Word.objects.create(
-                dictionary=dictionary,
-                word=f"Word{i}",
-                definition=f"Definition {i}",
-            )
-
-        # Same date should always return same word
-        date1 = date(2024, 6, 15)
-        result1 = dictionary.get_word_for_date(date1)
-        result2 = dictionary.get_word_for_date(date1)
-        assert result1 == result2
-
-        # Different dates may return different words (but consistently)
-        date2 = date(2024, 6, 16)
-        result3 = dictionary.get_word_for_date(date2)
-        result4 = dictionary.get_word_for_date(date2)
-        assert result3 == result4
-
-    def test_get_word_for_date_different_dictionaries(self, db):
-        dict1 = Dictionary.objects.create(name="Dictionary 1", prompt="test")
-        dict2 = Dictionary.objects.create(name="Dictionary 2", prompt="test")
-
-        # Same words in both
-        for i in range(5):
-            Word.objects.create(
-                dictionary=dict1,
-                word=f"Word{i}",
-                definition=f"Definition {i}",
-            )
-            Word.objects.create(
-                dictionary=dict2,
-                word=f"Word{i}",
-                definition=f"Definition {i}",
-            )
-
-        test_date = date(2024, 1, 1)
-        # Different dictionaries should potentially return different words
-        # due to different dictionary IDs in the hash
-        result1 = dict1.get_word_for_date(test_date)
-        result2 = dict2.get_word_for_date(test_date)
-        # Both should be valid words
-        assert result1 is not None
-        assert result2 is not None
 
     def test_get_absolute_url(self, dictionary):
         url = dictionary.get_absolute_url()
@@ -167,3 +113,37 @@ class TestWord:
         assert word.example_sentence == ""
         assert word.pronunciation == ""
         assert word.part_of_speech == ""
+
+
+class TestWordProgress:
+    def test_str(self, word):
+        progress = WordProgress.objects.create(word=word, due_on=date(2024, 1, 1))
+        assert str(progress) == "Example: due on 2024-01-01"
+
+    def test_str_learned(self, word):
+        progress = WordProgress.objects.create(word=word, step=4)
+        assert str(progress) == "Example: learned"
+
+    def test_step_has_a_maximum(self, word):
+        WordProgress(word=word, step=5).full_clean()
+
+        with pytest.raises(ValidationError, match="step"):
+            WordProgress(word=word, step=6).full_clean()
+
+
+class TestShowing:
+    def test_str(self, dictionary, word):
+        showing = Showing.objects.create(
+            dictionary=dictionary, word=word, shown_on=date(2024, 1, 1)
+        )
+        assert str(showing) == "Example on 2024-01-01"
+
+    def test_only_one_on_display_per_dictionary(self, dictionary, word):
+        Showing.objects.create(
+            dictionary=dictionary, word=word, shown_on=date(2024, 1, 1)
+        )
+
+        with pytest.raises(IntegrityError):
+            Showing.objects.create(
+                dictionary=dictionary, word=word, shown_on=date(2024, 1, 2)
+            )

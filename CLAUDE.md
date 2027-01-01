@@ -16,7 +16,7 @@ uv run pytest --snapshot-update
 
 ## Gotchas
 
-- `Dictionary.get_word_for_date()` hashes the dictionary ID and the date, then picks from the word count: adding or deleting words changes the word of the day.
+- `WordProgress` and `Showing` are separate from `Word` and `Dictionary` because the Home Assistant startup import (`loaddata`) resets every field of the rows it loads.
 - Images are drawn with Pillow and the bundled DejaVu Sans fonts, so that they render the same on every platform. Snapshots still allow a small pixel difference (`FuzzyPNGSnapshotExtension` in `tests/test_dailyword/conftest.py`).
 - Tests fail on any warning.
 

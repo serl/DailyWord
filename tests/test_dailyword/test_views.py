@@ -1,12 +1,13 @@
 import io
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import patch
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 from PIL import Image
 
-from dailyword.models import Dictionary, Word
+from dailyword.models import Dictionary, Showing, Word
 from dailyword.views import PngResponse
 
 
@@ -143,3 +144,103 @@ class TestDailyWordImageView:
         assert second.status_code == 200
         assert second["ETag"] != first["ETag"]
         assert second.content != first.content
+
+    def test_loading_the_image_never_changes_the_word(self, client, dictionary, word):
+        Word.objects.create(dictionary=dictionary, word="Other", definition="Other")
+
+        first = client.get("/test-dictionary/512x256/")
+        second = client.get("/test-dictionary/512x256/")
+
+        assert first.content == second.content
+        assert Showing.objects.count() == 1
+
+
+class TestButtonView:
+    URL = "/test-dictionary/known/"
+    HEADERS = {"Authorization": "Bearer s3cret"}
+
+    @pytest.fixture(autouse=True)
+    def api_token(self, settings):
+        settings.API_TOKEN = "s3cret"
+
+    @pytest.fixture
+    def showing(self, client, dictionary, word):
+        Word.objects.create(dictionary=dictionary, word="Other", definition="Other")
+        client.get("/test-dictionary/512x256/")
+        Showing.objects.update(updated_at=timezone.now() - timedelta(minutes=1))
+        return Showing.objects.get()
+
+    def test_moves_to_the_next_word(self, showing):
+        client = Client(enforce_csrf_checks=True)
+        before = client.get("/test-dictionary/512x256/")
+
+        response = client.post(self.URL, headers=self.HEADERS)
+
+        assert response.status_code == 204
+        showing.refresh_from_db()
+        assert showing.result == Showing.Result.KNOWN
+        assert client.get("/test-dictionary/512x256/").content != before.content
+
+    def test_undo_brings_the_word_back(self, showing):
+        client = Client(enforce_csrf_checks=True)
+        before = client.get("/test-dictionary/512x256/")
+        client.post(self.URL, headers=self.HEADERS)
+
+        response = client.post("/test-dictionary/undo/", headers=self.HEADERS)
+
+        assert response.status_code == 204
+        showing.refresh_from_db()
+        assert not showing.result
+        assert client.get("/test-dictionary/512x256/").content == before.content
+
+    def test_undo_requires_the_token(self, client, showing):
+        client.post(self.URL, headers=self.HEADERS)
+
+        response = client.post("/test-dictionary/undo/")
+
+        assert response.status_code == 403
+        showing.refresh_from_db()
+        assert showing.result == Showing.Result.KNOWN
+
+    def test_get_is_not_allowed(self, client, showing):
+        response = client.get(self.URL, headers=self.HEADERS)
+
+        assert response.status_code == 405
+        showing.refresh_from_db()
+        assert not showing.result
+
+    @pytest.mark.parametrize(
+        "headers",
+        [
+            {},
+            {"Authorization": "s3cret"},
+            {"Authorization": "Bearer wrong"},
+            {"Authorization": "Bearer é"},
+        ],
+    )
+    def test_requires_the_token(self, client, showing, headers):
+        response = client.post(self.URL, headers=headers)
+
+        assert response.status_code == 403
+        showing.refresh_from_db()
+        assert not showing.result
+
+    def test_accepts_a_token_with_accents(self, client, showing, settings):
+        settings.API_TOKEN = "clé"
+        as_decoded_by_wsgi = "Bearer clé".encode().decode("latin-1")
+
+        response = client.post(self.URL, headers={"Authorization": as_decoded_by_wsgi})
+
+        assert response.status_code == 204
+
+    def test_disabled_without_a_configured_token(self, client, showing, settings):
+        settings.API_TOKEN = ""
+
+        response = client.post(self.URL, headers={"Authorization": "Bearer "})
+
+        assert response.status_code == 403
+
+    def test_dictionary_not_found(self, client, db):
+        response = client.post("/nonexistent/known/", headers=self.HEADERS)
+
+        assert response.status_code == 404

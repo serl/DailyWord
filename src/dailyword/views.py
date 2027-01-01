@@ -1,12 +1,18 @@
-from datetime import date, timedelta
+import secrets
+from collections.abc import Callable
+from datetime import date
 
-from django.http import HttpRequest, HttpResponse
+from django.conf import settings
+from django.http import HttpRequest, HttpResponse, HttpResponseForbidden
+from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import conditional_page
 
 from .models import Dictionary
 from .rendering import generate_error_image, generate_word_image
+from .scheduling import current_showing, previous_word
 
 
 class PngResponse(HttpResponse):
@@ -26,7 +32,7 @@ class DailyWordImageView(View):
     URL: /api/daily-word/<dictionary_slug>/<width>x<height>/
     Example: /api/daily-word/english-vocabulary/512x256/
 
-    The word changes automatically each day based on a deterministic hash.
+    The word changes each day, or when ButtonView is called.
     """
 
     def get(
@@ -46,18 +52,41 @@ class DailyWordImageView(View):
             image_data = generate_error_image("Dictionary not found", width, height)
             return PngResponse(image_data)
 
-        today = date.today()
-        word = dictionary.get_word_for_date(today)
+        showing = current_showing(dictionary, date.today())
 
-        if word is None:
+        if showing is None:
             image_data = generate_error_image(
                 "No words in this dictionary", width, height
             )
             return PngResponse(image_data)
 
-        yesterday = today - timedelta(days=1)
-        yesterday_word = dictionary.get_word_for_date(yesterday)
-
-        image_data = generate_word_image(word, width, height, yesterday_word)
+        image_data = generate_word_image(
+            showing.word, width, height, previous_word(showing)
+        )
 
         return PngResponse(image_data)
+
+
+@method_decorator(csrf_exempt, name="dispatch")
+class ButtonView(View):
+    """
+    API endpoint for the actions of the display button.
+
+    URL: POST /<dictionary_slug>/known/ marks the word on display as known and moves to the next one
+    URL: POST /<dictionary_slug>/undo/ brings back the word that was just marked as known
+    Requires the "Authorization: Bearer <API_TOKEN>" header.
+    """
+
+    action: Callable[[Dictionary, date], None] | None = None
+
+    def post(self, request: HttpRequest, dictionary_slug: str) -> HttpResponse:
+        expected = f"Bearer {settings.API_TOKEN}"
+        received = request.headers.get("Authorization", "")
+        if not settings.API_TOKEN or not secrets.compare_digest(
+            received.encode("latin-1"), expected.encode()
+        ):
+            return HttpResponseForbidden()
+
+        dictionary = get_object_or_404(Dictionary, slug=dictionary_slug)
+        self.action(dictionary, date.today())
+        return HttpResponse(status=204)

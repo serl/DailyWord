@@ -1,9 +1,9 @@
-import hashlib
-from datetime import date
-
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
+
+INTERVAL_DAYS = (2, 3, 7, 16, 35, 60)
 
 
 class Timestamped(models.Model):
@@ -48,18 +48,6 @@ class Dictionary(Timestamped):
             },
         )
 
-    def get_word_for_date(self, target_date: date) -> Word | None:
-        """Get the word assigned to a specific date for this dictionary."""
-        words = list(self.words.all().order_by("id"))
-        if not words:
-            return None
-
-        # Use a deterministic hash based on dictionary id and date
-        hash_input = f"{self.id}-{target_date.isoformat()}"
-        hash_value = int(hashlib.md5(hash_input.encode()).hexdigest(), 16)
-        index = hash_value % len(words)
-        return words[index]
-
 
 class Word(Timestamped):
     """A word with its definition."""
@@ -79,3 +67,55 @@ class Word(Timestamped):
 
     def __str__(self) -> str:
         return f"{self.word} ({self.dictionary.name})"
+
+
+class WordProgress(Timestamped):
+    """How well a word is known, and when to show it again."""
+
+    word = models.OneToOneField(Word, on_delete=models.CASCADE, related_name="progress")
+    step = models.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(len(INTERVAL_DAYS) - 1)]
+    )
+    due_on = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Empty once the word is learned",
+    )
+
+    class Meta(Timestamped.Meta):
+        verbose_name_plural = "word progress"
+
+    def __str__(self) -> str:
+        status = f"due on {self.due_on}" if self.due_on else "learned"
+        return f"{self.word.word}: {status}"
+
+
+class Showing(Timestamped):
+    """A word put on display. The one without a result is there right now."""
+
+    class Result(models.TextChoices):
+        KNOWN = "known"
+        MISSED = "missed"
+
+    dictionary = models.ForeignKey(
+        Dictionary, on_delete=models.CASCADE, related_name="showings"
+    )
+    word = models.ForeignKey(Word, on_delete=models.CASCADE, related_name="showings")
+    shown_on = models.DateField()
+    result = models.CharField(max_length=10, choices=Result, blank=True)
+    step_before = models.PositiveSmallIntegerField(
+        null=True, help_text="Step of the word before the press, empty if it was new"
+    )
+    due_on_before = models.DateField(null=True)
+
+    class Meta(Timestamped.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["dictionary"],
+                condition=models.Q(result=""),
+                name="one_showing_on_display_per_dictionary",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.word.word} on {self.shown_on}"

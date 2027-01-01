@@ -1,10 +1,12 @@
 from datetime import date
 
 from django.contrib import admin
+from django.db import models
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import Dictionary, Word
+from .models import Dictionary, Word, WordProgress
+from .scheduling import current_showing
 
 
 class TimestampedAdmin(admin.ModelAdmin):
@@ -56,9 +58,10 @@ class DictionaryAdmin(TimestampedAdmin):
 
     @admin.display(description="Today's Word")
     def todays_image(self, obj: Dictionary):
-        if not obj.pk or not (word := obj.get_word_for_date(date.today())):
+        if not obj.pk or not (showing := current_showing(obj, date.today())):
             return "-"
 
+        word = showing.word
         word_url = reverse("admin:dailyword_word_change", args=[word.pk])
         image_url = reverse(
             "dailyword:day-image",
@@ -74,6 +77,14 @@ class DictionaryAdmin(TimestampedAdmin):
             image_url,
             word.word,
         )
+
+
+class WordProgressInline(admin.StackedInline):
+    model = WordProgress
+    formfield_overrides = {
+        models.PositiveSmallIntegerField: {"show_hidden_initial": True},
+        models.DateField: {"show_hidden_initial": True},
+    }
 
 
 @admin.register(Word)
@@ -94,6 +105,7 @@ class WordAdmin(TimestampedAdmin):
     ]
     readonly_fields = ["created_at", "updated_at"]
     autocomplete_fields = ["dictionary"]
+    inlines = [WordProgressInline]
 
     fieldsets = (
         (
