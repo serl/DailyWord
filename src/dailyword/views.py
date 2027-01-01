@@ -1,7 +1,9 @@
 from datetime import date, timedelta
 
 from django.http import HttpRequest, HttpResponse
+from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.decorators.http import conditional_page
 
 from .models import Dictionary
 from .rendering import generate_error_image, generate_word_image
@@ -16,6 +18,7 @@ class PngResponse(HttpResponse):
         self["Content-Length"] = len(content)
 
 
+@method_decorator(conditional_page, name="dispatch")
 class DailyWordImageView(View):
     """
     API endpoint to get the daily word image for a dictionary.

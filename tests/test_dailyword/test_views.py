@@ -117,3 +117,29 @@ class TestDailyWordImageView:
         img = Image.open(io.BytesIO(response.content))
         assert img.format == "PNG"
         assert img.mode == "L"
+
+    def test_unchanged_image_is_not_sent_again(self, client, word):
+        with patch("dailyword.views.date") as mock_date:
+            mock_date.today.return_value = date(2024, 1, 1)
+            first = client.get("/test-dictionary/512x256/")
+            second = client.get(
+                "/test-dictionary/512x256/", headers={"if-none-match": first["ETag"]}
+            )
+
+        assert second.status_code == 304
+        assert second["ETag"] == first["ETag"]
+        assert second.content == b""
+
+    def test_changed_image_is_sent_again(self, client, word):
+        with patch("dailyword.views.date") as mock_date:
+            mock_date.today.return_value = date(2024, 1, 1)
+            first = client.get("/test-dictionary/512x256/")
+            word.definition = "Short-lived."
+            word.save()
+            second = client.get(
+                "/test-dictionary/512x256/", headers={"if-none-match": first["ETag"]}
+            )
+
+        assert second.status_code == 200
+        assert second["ETag"] != first["ETag"]
+        assert second.content != first.content
