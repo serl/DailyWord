@@ -26,11 +26,11 @@ The repo root doubles as a Home Assistant app repository: `repository.yaml` desc
 
 Passing the `BUILD_ARCH`/`BUILD_VERSION` build args turns the image into its Home Assistant variant (runs as root, reads `/data/options.json`).
 
-`home-assistant-build` in `main.yml` is a required status check: keep the job name.
-
 ## Releases
 
 Merging the release-please PR tags the version and publishes the images (`release.yml`, then `publish.yml`). Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in `config.yaml` by hand.
+
+The jobs in `main.yml` are the required status checks on `main`. `release.yml` marks them as passed on the release PR, where CI doesn't run: when renaming or adding one, update that list and the ruleset.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) with a subject of at most 72 characters. Every type ends up in the release notes that users read, and commits without a type are ignored.
 

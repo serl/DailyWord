@@ -112,7 +112,7 @@ Then, upload this file to your Home Assistant device in `/share`. The container 
 
 [release-please](https://github.com/googleapis/release-please) keeps a release PR open with the next version and its changelog, which Home Assistant shows when offering the update.
 
-To release, open that PR, select "Approve workflows to run", wait for the checks and merge it.
+To release, merge that PR. There's no need to approve its workflows.
 
 Home Assistant can offer the new version as soon as the PR is merged, but installing it fails until the images are published, which takes a few minutes.
 
