@@ -34,6 +34,7 @@ The jobs in `main.yml` are the required status checks on `main`. CI doesn't run 
 
 - When renaming or adding a job, update the list in `release.yml` and the ruleset.
 - A PR that only changes `config.yaml` can't be merged, because its checks stay pending: change another file too.
+- If the release PR's checks are pending, re-run all jobs of the last Release run on `main`: it rebuilds the PR and marks them again.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) with a subject of at most 72 characters. Every type ends up in the release notes that users read, and commits without a type are ignored.
 
