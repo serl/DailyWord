@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.0.1 (2027-01-01)
+## 0.0.1
+
+Released on 2027-01-01.
 
 
 ### Features
