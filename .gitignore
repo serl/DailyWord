@@ -3,6 +3,7 @@ __pycache__/
 /.venv
 /staticfiles/
 /db.sqlite3*
+/dailyword.json
 /.coverage
 /coverage.xml
 /.env

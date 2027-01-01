@@ -1,0 +1,62 @@
+---
+name: Release
+
+on: # yamllint disable-line rule:truthy
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-26.04
+
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.release.outputs.prs_created == 'true'
+        with:
+          persist-credentials: false
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+
+      # Home Assistant only recognizes changelog headings made of the bare version number, and release-please can't be configured to write them.
+      - name: Format changelog for Home Assistant
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          sed -i -E 's/^##+ \[?([0-9][^] ]*)\]?(\([^)]*\))? \(([0-9-]{10})\)$/## \1\n\nReleased on \3./' CHANGELOG.md
+          grep -qx "## $(yq '.version' config.yaml)" CHANGELOG.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --all --message "docs: format changelog for Home Assistant"
+          git push "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD
+
+  publish:
+    needs: release-please
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
+    uses: $/.github/workflows/publish.yml
+    with:
+      ref: ${{ needs.release-please.outputs.tag_name }}
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
