@@ -95,27 +95,9 @@ Until the first press, a dictionary shows all its words once before repeating an
 
 You can also edit or delete the progress at the bottom of the word's admin page.
 
-### Home Assistant configuration
+The [ESPHome example](#using-in-esphome) does this with one physical button: a short press marks the word as known, a long press undoes it.
 
-Set `api_token` in the app configuration, then add this to `configuration.yaml`:
-
-```yaml
-rest_command:
-  dailyword_known:
-    url: http://localhost:32459/<slug>/known/
-    method: post
-    headers:
-      Authorization: Bearer <api_token>
-  dailyword_undo:
-    url: http://localhost:32459/<slug>/undo/
-    method: post
-    headers:
-      Authorization: Bearer <api_token>
-```
-
-In the automation of your button, call `rest_command.dailyword_known` on a short press or `rest_command.dailyword_undo` on a long press, then refresh the display.
-
-Also refresh the display shortly after midnight. Presses apply to the last word loaded by anything, including the dictionary's admin page, so a screen that still shows yesterday's word could dismiss one you haven't seen.
+Presses apply to the last word loaded by anything, including the dictionary's admin page. If you open that page after midnight, refresh the display before pressing: it still shows yesterday's word, so you could dismiss one you haven't seen.
 
 ## Running Tests
 
@@ -176,7 +158,7 @@ Clone this repository in the `/addons` directory of your Home Assistant device a
 
 ### Using in ESPHome
 
-To display the Daily Word using ESPHome, here's the relevant snippet:
+To display the Daily Word using ESPHome, here's the relevant snippet. For the physical button to work, set `api_token` in the configuration of the Home Assistant app, and use the same value here:
 
 ```yaml
 wifi:
@@ -186,11 +168,25 @@ wifi:
       - component.update: image_cmp
 
 binary_sensor:
-  - platform: gpio
-    pin: ...
-    on_press:
-      then: # refresh the image from a physical button
-        - component.update: image_cmp
+  - id: physical_button
+    platform: gpio
+    pin: ... # must be on while the button is pressed, add `inverted: true` if it's the opposite
+    on_click:
+      - max_length: 999ms
+        then: # short press: mark the word as known and show the next one
+          - http_request.post:
+              url: http://homeassistant.local:32459/english-vocabulary/known/
+              request_headers:
+                Authorization: Bearer <api_token>
+          - component.update: image_cmp
+      - min_length: 1s
+        max_length: 10s
+        then: # long press: bring back the word marked as known by mistake
+          - http_request.post:
+              url: http://homeassistant.local:32459/english-vocabulary/undo/
+              request_headers:
+                Authorization: Bearer <api_token>
+          - component.update: image_cmp
 
 button:
   - id: refresh_button
