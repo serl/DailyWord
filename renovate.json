@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>serl/renovate-config"],
+  "extends": ["local>serl/renovate-config", ":semanticCommitTypeAll(fix)"],
   "packageRules": [
     {
       "description": "We update these packages manually",
