@@ -12,6 +12,7 @@ from dailyword.scheduling import (
     current_showing,
     mark_known,
     previous_word,
+    undo_known,
 )
 
 TODAY = date(2024, 6, 15)
@@ -296,9 +297,111 @@ class TestMarkKnown:
         mark_known(dictionary, TODAY)
         assert current_showing(dictionary, TODAY) == showing
 
-        Showing.objects.update(created_at=showing.created_at - timedelta(seconds=6))
+        Showing.objects.update(updated_at=showing.updated_at - timedelta(seconds=6))
         mark_known(dictionary, TODAY)
         assert current_showing(dictionary, TODAY) != showing
+
+
+class TestUndoKnown:
+    def test_new_word_is_new_again(self, dictionary, add_words):
+        add_words(3)
+        showing = current_showing(dictionary, TODAY)
+        mark_known(dictionary, TODAY)
+
+        undo_known(dictionary, TODAY)
+
+        assert current_showing(dictionary, TODAY) == showing
+        assert Showing.objects.count() == 1
+        assert not WordProgress.objects.exists()
+
+    @pytest.mark.parametrize(
+        ("step", "due_on"),
+        [
+            (0, TODAY),
+            (2, YESTERDAY),
+            (LAST_LEARNING_STEP, TODAY),
+            (ALREADY_KNOWN_STEP, TODAY),
+            (3, TOMORROW),
+            (LAST_LEARNING_STEP, None),
+        ],
+    )
+    def test_restores_the_schedule(self, dictionary, add_words, step, due_on):
+        word = add_words(2)[0]
+        WordProgress.objects.create(word=word, step=step, due_on=due_on)
+        show(dictionary, word, TODAY)
+        mark_known(dictionary, TODAY)
+
+        undo_known(dictionary, TODAY)
+
+        word.progress.refresh_from_db()
+        assert word.progress.step == step
+        assert word.progress.due_on == due_on
+        assert current_showing(dictionary, TODAY).word == word
+
+    def test_goes_back_one_press_at_a_time(self, dictionary, add_words):
+        add_words(3)
+        first = current_showing(dictionary, TODAY)
+        mark_known(dictionary, TODAY)
+        second = current_showing(dictionary, TODAY)
+        mark_known(dictionary, TODAY)
+
+        undo_known(dictionary, TODAY)
+        assert current_showing(dictionary, TODAY) == second
+
+        undo_known(dictionary, TODAY)
+        assert current_showing(dictionary, TODAY) == first
+
+    def test_word_stays_for_the_day_when_it_was_shown_before_midnight(
+        self, dictionary, add_words
+    ):
+        add_words(3)
+        showing = current_showing(dictionary, YESTERDAY)
+        mark_known(dictionary, TODAY)
+
+        undo_known(dictionary, TODAY)
+
+        assert current_showing(dictionary, TODAY) == showing
+
+    def test_does_nothing_without_a_press_to_undo(self, dictionary, add_words):
+        add_words(3)
+        undo_known(dictionary, TODAY)
+        showing = current_showing(dictionary, TODAY)
+
+        undo_known(dictionary, TODAY)
+
+        assert current_showing(dictionary, TODAY) == showing
+
+    def test_does_nothing_when_the_last_word_was_missed(self, dictionary, add_words):
+        add_words(3)
+        current_showing(dictionary, YESTERDAY)
+        mark_known(dictionary, YESTERDAY)
+        showing = current_showing(dictionary, TODAY)
+
+        undo_known(dictionary, TODAY)
+
+        assert current_showing(dictionary, TODAY) == showing
+
+    def test_works_when_the_next_word_was_deleted(self, dictionary, add_words):
+        add_words(3)
+        showing = current_showing(dictionary, TODAY)
+        mark_known(dictionary, TODAY)
+        current_showing(dictionary, TODAY).word.delete()
+
+        undo_known(dictionary, TODAY)
+
+        assert current_showing(dictionary, TODAY) == showing
+
+    def test_starts_a_cooldown(self, dictionary, add_words, monkeypatch):
+        add_words(3)
+        showing = current_showing(dictionary, TODAY)
+        mark_known(dictionary, TODAY)
+        Showing.objects.update(updated_at=showing.updated_at - timedelta(minutes=1))
+        monkeypatch.setattr(scheduling, "PRESS_COOLDOWN", timedelta(seconds=5))
+
+        undo_known(dictionary, TODAY)
+        mark_known(dictionary, TODAY)
+
+        assert current_showing(dictionary, TODAY) == showing
 
 
 class TestPreviousWord:

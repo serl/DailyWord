@@ -155,7 +155,7 @@ class TestDailyWordImageView:
         assert Showing.objects.count() == 1
 
 
-class TestKnownView:
+class TestButtonView:
     URL = "/test-dictionary/known/"
     HEADERS = {"Authorization": "Bearer s3cret"}
 
@@ -167,7 +167,7 @@ class TestKnownView:
     def showing(self, client, dictionary, word):
         Word.objects.create(dictionary=dictionary, word="Other", definition="Other")
         client.get("/test-dictionary/512x256/")
-        Showing.objects.update(created_at=timezone.now() - timedelta(minutes=1))
+        Showing.objects.update(updated_at=timezone.now() - timedelta(minutes=1))
         return Showing.objects.get()
 
     def test_moves_to_the_next_word(self, showing):
@@ -180,6 +180,27 @@ class TestKnownView:
         showing.refresh_from_db()
         assert showing.result == Showing.Result.KNOWN
         assert client.get("/test-dictionary/512x256/").content != before.content
+
+    def test_undo_brings_the_word_back(self, showing):
+        client = Client(enforce_csrf_checks=True)
+        before = client.get("/test-dictionary/512x256/")
+        client.post(self.URL, headers=self.HEADERS)
+
+        response = client.post("/test-dictionary/undo/", headers=self.HEADERS)
+
+        assert response.status_code == 204
+        showing.refresh_from_db()
+        assert not showing.result
+        assert client.get("/test-dictionary/512x256/").content == before.content
+
+    def test_undo_requires_the_token(self, client, showing):
+        client.post(self.URL, headers=self.HEADERS)
+
+        response = client.post("/test-dictionary/undo/")
+
+        assert response.status_code == 403
+        showing.refresh_from_db()
+        assert showing.result == Showing.Result.KNOWN
 
     def test_get_is_not_allowed(self, client, showing):
         response = client.get(self.URL, headers=self.HEADERS)

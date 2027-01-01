@@ -1,4 +1,5 @@
 import secrets
+from collections.abc import Callable
 from datetime import date
 
 from django.conf import settings
@@ -11,7 +12,7 @@ from django.views.decorators.http import conditional_page
 
 from .models import Dictionary
 from .rendering import generate_error_image, generate_word_image
-from .scheduling import current_showing, mark_known, previous_word
+from .scheduling import current_showing, previous_word
 
 
 class PngResponse(HttpResponse):
@@ -31,7 +32,7 @@ class DailyWordImageView(View):
     URL: /api/daily-word/<dictionary_slug>/<width>x<height>/
     Example: /api/daily-word/english-vocabulary/512x256/
 
-    The word changes each day, or when KnownView is called.
+    The word changes each day, or when ButtonView is called.
     """
 
     def get(
@@ -67,13 +68,16 @@ class DailyWordImageView(View):
 
 
 @method_decorator(csrf_exempt, name="dispatch")
-class KnownView(View):
+class ButtonView(View):
     """
-    API endpoint to mark the word on display as known and move to the next one.
+    API endpoint for the actions of the display button.
 
-    URL: POST /<dictionary_slug>/known/
+    URL: POST /<dictionary_slug>/known/ marks the word on display as known and moves to the next one
+    URL: POST /<dictionary_slug>/undo/ brings back the word that was just marked as known
     Requires the "Authorization: Bearer <API_TOKEN>" header.
     """
+
+    action: Callable[[Dictionary, date], None] | None = None
 
     def post(self, request: HttpRequest, dictionary_slug: str) -> HttpResponse:
         expected = f"Bearer {settings.API_TOKEN}"
@@ -84,5 +88,5 @@ class KnownView(View):
             return HttpResponseForbidden()
 
         dictionary = get_object_or_404(Dictionary, slug=dictionary_slug)
-        mark_known(dictionary, date.today())
+        self.action(dictionary, date.today())
         return HttpResponse(status=204)

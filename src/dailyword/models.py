@@ -98,6 +98,10 @@ class Showing(Timestamped):
     word = models.ForeignKey(Word, on_delete=models.CASCADE, related_name="showings")
     shown_on = models.DateField()
     result = models.CharField(max_length=10, choices=Result, blank=True)
+    step_before = models.PositiveSmallIntegerField(
+        null=True, help_text="Step of the word before the press, empty if it was new"
+    )
+    due_on_before = models.DateField(null=True)
 
     class Meta(Timestamped.Meta):
         constraints = [

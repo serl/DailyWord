@@ -80,7 +80,9 @@ Options:
 curl -X POST -H "Authorization: Bearer $API_TOKEN" http://127.0.0.1:8000/<slug>/known/
 ```
 
-The endpoint is disabled until you set `API_TOKEN`. Presses are ignored for 5 seconds after the word changes, so that a double press can't skip a word you haven't seen.
+If you pressed by mistake, `/<slug>/undo/` works the same way: it brings the word back as if nothing happened. Repeat it to go back further, up to the last word that changed on its own at midnight.
+
+Both endpoints are disabled until you set `API_TOKEN`. Presses are ignored for 5 seconds after the word changes, so that a double press can't skip a word you haven't seen.
 
 |              | Press                                                     | No press by midnight    |
 | ------------ | --------------------------------------------------------- | ----------------------- |
@@ -91,7 +93,7 @@ Words to review come first, then new ones. After a missed review a new word gets
 
 Until the first press, a dictionary shows all its words once before repeating any.
 
-To undo a press, edit or delete the progress at the bottom of the word's admin page.
+You can also edit or delete the progress at the bottom of the word's admin page.
 
 ### Home Assistant configuration
 
@@ -104,9 +106,14 @@ rest_command:
     method: post
     headers:
       Authorization: Bearer <api_token>
+  dailyword_undo:
+    url: http://localhost:32459/<slug>/undo/
+    method: post
+    headers:
+      Authorization: Bearer <api_token>
 ```
 
-In the automation of your button, call `rest_command.dailyword_known` first, then refresh the display.
+In the automation of your button, call `rest_command.dailyword_known` on a short press or `rest_command.dailyword_undo` on a long press, then refresh the display.
 
 ## Running Tests
 

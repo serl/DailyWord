@@ -31,13 +31,16 @@ def current_showing(dictionary: Dictionary, today: date) -> Showing | None:
 def mark_known(dictionary: Dictionary, today: date) -> None:
     """Record that the word on display is known, and move to the next one."""
     showing = _lock_showing_on_display(dictionary)
-    if not showing or timezone.now() - showing.created_at < PRESS_COOLDOWN:
+    if not showing or timezone.now() - showing.updated_at < PRESS_COOLDOWN:
         return
 
+    progress = _get_progress(showing.word)
     showing.result = Showing.Result.KNOWN
+    if progress:
+        showing.step_before = progress.step
+        showing.due_on_before = progress.due_on
     showing.save()
 
-    progress = _get_progress(showing.word)
     if not progress:
         _schedule(WordProgress(word=showing.word), ALREADY_KNOWN_STEP, today)
     elif _was_due(progress, showing):
@@ -48,6 +51,31 @@ def mark_known(dictionary: Dictionary, today: date) -> None:
             _schedule(progress, progress.step + 1, today)
 
     _show_next(dictionary, today)
+
+
+@transaction.atomic
+def undo_known(dictionary: Dictionary, today: date) -> None:
+    """Put the word that was just marked as known back on display, as it was before."""
+    on_display = _lock_showing_on_display(dictionary)
+    undone = dictionary.showings.exclude(result="").order_by("-pk").first()
+    if not undone or undone.result != Showing.Result.KNOWN:
+        return
+
+    if undone.step_before is None:
+        WordProgress.objects.filter(word=undone.word_id).delete()
+    else:
+        WordProgress.objects.update_or_create(
+            word=undone.word,
+            defaults={"step": undone.step_before, "due_on": undone.due_on_before},
+        )
+
+    if on_display:
+        on_display.delete()
+    undone.result = ""
+    undone.shown_on = today
+    undone.step_before = None
+    undone.due_on_before = None
+    undone.save()
 
 
 def previous_word(showing: Showing) -> Word | None:
