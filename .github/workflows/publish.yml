@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE_NAME: dailyword
+  IMAGE_NAME: dailyword-hass
 
 jobs:
   prepare:

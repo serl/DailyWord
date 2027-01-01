@@ -152,6 +152,6 @@ jobs:
           arch: aarch64
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}
           cosign: "false"
-          image: ghcr.io/serl/aarch64-dailyword
+          image: ghcr.io/serl/aarch64-dailyword-hass
           image-tags: test
           version: test

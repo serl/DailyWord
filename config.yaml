@@ -5,7 +5,7 @@ description: Learn every day a new word
 url: https://github.com/serl/DailyWord/
 version: 0.0.1 # x-release-please-version
 slug: dailyword
-image: ghcr.io/serl/dailyword
+image: ghcr.io/serl/dailyword-hass
 arch:
   - aarch64
   - amd64

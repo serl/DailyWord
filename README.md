@@ -121,7 +121,7 @@ This image is specific to Home Assistant: use the `Dockerfile` for any other dep
 Images are signed with [Cosign](https://docs.sigstore.dev/cosign/). To verify that one was built by this repository:
 
 ```bash
-cosign verify ghcr.io/serl/dailyword:<version> \
+cosign verify ghcr.io/serl/dailyword-hass:<version> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   --certificate-identity https://github.com/serl/DailyWord/.github/workflows/publish.yml@refs/heads/main
 ```
