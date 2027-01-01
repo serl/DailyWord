@@ -127,3 +127,53 @@ cosign verify ghcr.io/serl/dailyword-hass:<version> \
 #### Testing local changes
 
 Clone this repository in the `/addons` directory of your Home Assistant device and remove the `image` line from `config.yaml`, so that the app is built from source instead of being pulled. After refreshing the app store, you should see "Daily Word" as a local app.
+
+### Using in ESPHome
+
+To display the Daily Word using ESPHome, here's the relevant snippet:
+
+```yaml
+binary_sensor:
+  - platform: gpio
+    pin: ...
+    on_press:
+      then: # refresh the image from a physical button
+        - component.update: image_cmp
+
+button:
+  - id: refresh_button
+    platform: template
+    name: "Refresh"
+    icon: mdi:refresh
+    on_press:
+      then: # refresh the image from Home Assistant
+        - component.update: image_cmp
+
+time:
+  - platform: homeassistant
+    on_time:
+      - seconds: 0
+        minutes: 0
+        hours: 5
+        then: # refresh every morning at 5
+          - component.update: image_cmp
+
+http_request:
+
+image:
+  - id: image_cmp
+    platform: online_image
+    url: http://homeassistant.local:32459/english-vocabulary/960x540/
+    format: PNG
+    type: grayscale
+    on_download_finished:
+      then:
+        - component.update: display_cmp
+
+display:
+  - id: display_cmp
+    update_interval: never
+    # your component's configuration
+    lambda: |-
+      it.image(0, 0, id(image_cmp));
+```
