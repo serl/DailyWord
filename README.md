@@ -114,7 +114,7 @@ Then, upload this file to your Home Assistant device in `/share`. The container 
 
 To release, open that PR, select "Approve workflows to run", wait for the checks and merge it. This creates the GitHub release, then builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
 
-If publishing fails, re-run the failed jobs. If the failure needs a code change, merge it as a `fix` and release again.
+Home Assistant can offer the new version as soon as the PR is merged, but installing it fails until the images are published, which takes a few minutes. If publishing fails, re-run the failed jobs. If the failure needs a code change, merge it as a `fix` and release again.
 
 This image is specific to Home Assistant: use the `Dockerfile` for any other deployment.
 

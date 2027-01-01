@@ -14,6 +14,11 @@
       "matchManagers": ["dockerfile"],
       "matchPackageNames": ["python"],
       "semanticCommitType": "fix"
+    },
+    {
+      "description": "Lock file maintenance updates indirect production dependencies, so it must trigger a release",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "semanticCommitType": "fix"
     }
   ]
 }
