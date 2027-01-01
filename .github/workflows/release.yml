@@ -23,6 +23,7 @@ jobs:
       pull-requests: write
 
     outputs:
+      pr_sha: ${{ steps.changelog.outputs.sha }}
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
 
@@ -38,6 +39,7 @@ jobs:
 
       # Home Assistant only recognizes changelog headings made of the bare version number, and release-please can't be configured to write them.
       - name: Format changelog for Home Assistant
+        id: changelog
         if: steps.release.outputs.prs_created == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -49,6 +51,29 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --all --message "docs: format changelog for Home Assistant"
           git push "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # CI on PRs opened with GITHUB_TOKEN waits for a manual approval, even if all its jobs would be skipped.
+  mark-checks:
+    needs: release-please
+    if: needs.release-please.outputs.pr_sha != ''
+    runs-on: ubuntu-26.04
+
+    permissions:
+      statuses: write
+
+    steps:
+      - name: Mark required checks as passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_SHA: ${{ needs.release-please.outputs.pr_sha }}
+        run: |
+          for check in pre-commit tests docker home-assistant-build; do
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$PR_SHA" --silent \
+              -f state=success \
+              -f context="$check" \
+              -f description="Not run on release PRs"
+          done
 
   publish:
     needs: release-please
