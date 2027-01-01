@@ -89,7 +89,7 @@ uv run django-admin generate_words <slug> --count=10 --dry-run
 
 The repo root doubles as a Home Assistant app repository: `repository.yaml` describes the repository, `config.yaml` the app.
 
-Releases go through release-please (`.github/workflows/release.yml`): merging its release PR tags the version and calls `publish.yml`, which pushes signed multi-arch images to `ghcr.io/serl/dailyword` using only the workflow's `GITHUB_TOKEN`. Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in `config.yaml` by hand. Only `feat`, `fix` and breaking changes trigger a release, and users read their subject line in the update notes.
+Releases go through release-please (`.github/workflows/release.yml`): merging its release PR tags the version and calls `publish.yml`, which pushes signed multi-arch images to `ghcr.io/serl/dailyword` using only the workflow's `GITHUB_TOKEN`. Never edit `CHANGELOG.md`, `.release-please-manifest.json` or the `version` in `config.yaml` by hand. Every conventional commit type opens or updates the release PR (`changelog-sections` in `release-please-config.json`), and users read the subject lines in the update notes. Commits without a conventional type are ignored.
 
 Passing the `BUILD_ARCH`/`BUILD_VERSION` build args turns the image into its Home Assistant variant (runs as root, reads `/data/options.json`).
 

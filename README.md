@@ -110,11 +110,11 @@ Then, upload this file to your Home Assistant device in `/share`. The container 
 
 #### Releasing a new version
 
-[release-please](https://github.com/googleapis/release-please) keeps a release PR open with the next version and its changelog, which Home Assistant shows when offering the update. Both come from the [Conventional Commits](https://www.conventionalcommits.org/) on `main`: only `feat`, `fix` and breaking changes trigger a release. Dependency updates are all `fix`.
+[release-please](https://github.com/googleapis/release-please) keeps a release PR open with the next version and its changelog, which Home Assistant shows when offering the update. Both come from the [Conventional Commits](https://www.conventionalcommits.org/) on `main`. Any type of commit counts, so merging the release PR is how you decide that the changes are worth releasing.
 
 To release, open that PR, select "Approve workflows to run", wait for the checks and merge it. This creates the GitHub release, then builds the image for each architecture and pushes it to `ghcr.io/serl/dailyword`. Already published versions are never overwritten.
 
-Home Assistant can offer the new version as soon as the PR is merged, but installing it fails until the images are published, which takes a few minutes. If publishing fails, re-run the failed jobs. If the failure needs a code change, merge it as a `fix` and release again.
+Home Assistant can offer the new version as soon as the PR is merged, but installing it fails until the images are published, which takes a few minutes. If publishing fails, re-run the failed jobs. If the failure needs a code change, merge it and release again.
 
 This image is specific to Home Assistant: use the `Dockerfile` for any other deployment.
 
