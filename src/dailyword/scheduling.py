@@ -4,9 +4,8 @@ from django.db import transaction
 from django.db.models import F, Max
 from django.utils import timezone
 
-from .models import Dictionary, Showing, Word, WordProgress
+from .models import INTERVAL_DAYS, Dictionary, Showing, Word, WordProgress
 
-INTERVAL_DAYS = (2, 3, 7, 16, 35, 60)
 LAST_LEARNING_STEP = 4
 ALREADY_KNOWN_STEP = 5
 
@@ -43,7 +42,7 @@ def mark_known(dictionary: Dictionary, today: date) -> None:
 
     if not progress:
         _schedule(WordProgress(word=showing.word), ALREADY_KNOWN_STEP, today)
-    elif _was_due(progress, showing):
+    elif _is_due(progress, today):
         if progress.step >= LAST_LEARNING_STEP:
             progress.due_on = None
             progress.save()
@@ -100,15 +99,13 @@ def _mark_missed(showing: Showing, last_day: date) -> bool:
     showing.result = Showing.Result.MISSED
     showing.save()
 
-    # A missing press means nothing on dictionaries that have no button.
-    if not showing.dictionary.showings.filter(result=Showing.Result.KNOWN).exists():
-        return False
-
     progress = _get_progress(showing.word)
     if not progress:
-        _schedule(WordProgress(word=showing.word), 0, last_day)
+        # A missing press means nothing on dictionaries that have no button.
+        if showing.dictionary.showings.filter(result=Showing.Result.KNOWN).exists():
+            _schedule(WordProgress(word=showing.word), 0, last_day)
         return False
-    if not _was_due(progress, showing):
+    if not _is_due(progress, showing.shown_on):
         return False
     _schedule(progress, max(progress.step - 1, 0), last_day)
     return True
@@ -118,8 +115,8 @@ def _get_progress(word: Word) -> WordProgress | None:
     return WordProgress.objects.filter(word=word).first()
 
 
-def _was_due(progress: WordProgress, showing: Showing) -> bool:
-    return progress.due_on is not None and progress.due_on <= showing.shown_on
+def _is_due(progress: WordProgress, on: date) -> bool:
+    return progress.due_on is not None and progress.due_on <= on
 
 
 def _schedule(progress: WordProgress, step: int, answered_on: date) -> None:
@@ -148,15 +145,16 @@ def _pick_next(dictionary: Dictionary, today: date, *, prefer_new: bool) -> Word
         .first()
     )
     new = least_recently_shown.filter(progress=None).first()
-
-    if prefer_new and new and _learning_count(dictionary) < LEARNING_POOL_SIZE:
+    learning = least_recently_shown.filter(
+        progress__step__lte=LAST_LEARNING_STEP, progress__due_on__isnull=False
+    )
+    if prefer_new and new and learning.count() < LEARNING_POOL_SIZE:
         return new
-    return due or new or least_recently_shown.first()
 
-
-def _learning_count(dictionary: Dictionary) -> int:
-    return WordProgress.objects.filter(
-        word__dictionary=dictionary,
-        step__lte=LAST_LEARNING_STEP,
-        due_on__isnull=False,
-    ).count()
+    last = dictionary.showings.order_by("-pk").first()
+    return (
+        due
+        or new
+        or learning.exclude(pk=last.word_id if last else None).first()
+        or least_recently_shown.first()
+    )

@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 
 from dailyword.models import Dictionary, Showing, Word, WordProgress
@@ -122,6 +123,12 @@ class TestWordProgress:
     def test_str_learned(self, word):
         progress = WordProgress.objects.create(word=word, step=4)
         assert str(progress) == "Example: learned"
+
+    def test_step_has_a_maximum(self, word):
+        WordProgress(word=word, step=5).full_clean()
+
+        with pytest.raises(ValidationError, match="step"):
+            WordProgress(word=word, step=6).full_clean()
 
 
 class TestShowing:

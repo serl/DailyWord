@@ -1,6 +1,7 @@
 from datetime import date
 
 from django.contrib import admin
+from django.db import models
 from django.urls import reverse
 from django.utils.html import format_html
 
@@ -80,6 +81,10 @@ class DictionaryAdmin(TimestampedAdmin):
 
 class WordProgressInline(admin.StackedInline):
     model = WordProgress
+    formfield_overrides = {
+        models.PositiveSmallIntegerField: {"show_hidden_initial": True},
+        models.DateField: {"show_hidden_initial": True},
+    }
 
 
 @admin.register(Word)

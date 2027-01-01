@@ -89,7 +89,7 @@ Both endpoints are disabled until you set `API_TOKEN`. Presses are ignored for 5
 | **New word** | Hidden, with one check after 60 days                      | Comes back after 2 days |
 | **Review**   | Comes back after 3, 7, 16, then 35 days, then never again | Goes back one step      |
 
-Words to review come first, then new ones. After a missed review a new word gets a turn, unless you're already learning 15 words.
+Words to review come first, then new ones, then the ones you're still learning. After a missed review a new word gets a turn, unless you're already learning 15 words.
 
 Until the first press, a dictionary shows all its words once before repeating any.
 
@@ -114,6 +114,8 @@ rest_command:
 ```
 
 In the automation of your button, call `rest_command.dailyword_known` on a short press or `rest_command.dailyword_undo` on a long press, then refresh the display.
+
+Also refresh the display shortly after midnight. Presses apply to the last word loaded by anything, including the dictionary's admin page, so a screen that still shows yesterday's word could dismiss one you haven't seen.
 
 ## Running Tests
 

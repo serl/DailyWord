@@ -7,7 +7,7 @@ if [[ $HOME_ASSISTANT_BUILD ]]; then
     export ALLOWED_HOSTS='*'
 
     get_option() {
-        python -c "import json; options = json.loads(open('/data/options.json').read()); print(options.get('$1', ''))"
+        python -c "import json; options = json.loads(open('/data/options.json').read()); print(options.get('$1') or '')"
     }
 
     secret_key_file=/data/secret_key

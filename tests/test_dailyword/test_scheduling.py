@@ -3,10 +3,15 @@ from datetime import date, timedelta
 import pytest
 
 from dailyword import scheduling
-from dailyword.models import Dictionary, Showing, Word, WordProgress
+from dailyword.models import (
+    INTERVAL_DAYS,
+    Dictionary,
+    Showing,
+    Word,
+    WordProgress,
+)
 from dailyword.scheduling import (
     ALREADY_KNOWN_STEP,
-    INTERVAL_DAYS,
     LAST_LEARNING_STEP,
     LEARNING_POOL_SIZE,
     current_showing,
@@ -120,6 +125,13 @@ class TestWithoutButton:
 
         assert not WordProgress.objects.exists()
 
+    def test_reviews_are_still_rescheduled(self, dictionary, add_words):
+        word = add_words(5)[0]
+        WordProgress.objects.create(word=word, due_on=TODAY)
+
+        assert current_showing(dictionary, TODAY).word == word
+        assert current_showing(dictionary, TOMORROW).word != word
+
 
 class TestNewWord:
     def test_press_hides_it_until_one_late_check(self, dictionary, add_words):
@@ -230,6 +242,31 @@ class TestNextWord:
 
         assert current_showing(dictionary, TODAY).word == new
 
+    def test_words_being_learned_come_before_easy_ones(self, dictionary, add_words):
+        *easy, first, second = add_words(6)
+        for word in easy:
+            WordProgress.objects.create(word=word, step=4, due_on=None)
+        for word in (first, second):
+            WordProgress.objects.create(word=word, step=1, due_on=TOMORROW)
+
+        shown = []
+        for _ in range(4):
+            shown.append(current_showing(dictionary, TODAY).word)
+            mark_known(dictionary, TODAY)
+
+        assert set(shown[:2]) == {first, second}
+        assert shown[2:] == shown[:2]
+
+    def test_press_always_changes_the_word(self, dictionary, add_words):
+        easy, learning = add_words(2)
+        WordProgress.objects.create(word=easy, step=4, due_on=None)
+        WordProgress.objects.create(word=learning, step=1, due_on=TOMORROW)
+        assert current_showing(dictionary, TODAY).word == learning
+
+        mark_known(dictionary, TODAY)
+
+        assert current_showing(dictionary, TODAY).word == easy
+
     def test_least_recently_shown_when_there_is_nothing_else(
         self, dictionary, add_words
     ):
@@ -288,6 +325,19 @@ class TestMarkKnown:
         showing = current_showing(dictionary, TODAY)
         assert showing.word != word
         assert showing.shown_on == TODAY
+
+    def test_counts_when_the_word_became_due_after_midnight(
+        self, dictionary, add_words
+    ):
+        word = add_words(2)[0]
+        WordProgress.objects.create(word=word, step=1, due_on=TODAY)
+        show(dictionary, word, YESTERDAY)
+
+        mark_known(dictionary, TODAY)
+
+        word.progress.refresh_from_db()
+        assert word.progress.step == 2
+        assert current_showing(dictionary, TODAY).word != word
 
     def test_ignores_presses_during_cooldown(self, dictionary, add_words, monkeypatch):
         monkeypatch.setattr(scheduling, "PRESS_COOLDOWN", timedelta(seconds=5))

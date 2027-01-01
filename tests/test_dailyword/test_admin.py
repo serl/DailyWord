@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 from django.contrib.admin.sites import AdminSite
 
@@ -111,3 +113,36 @@ class TestAdminIntegration:
         response = admin_client.get(f"/admin/dailyword/word/{word.id}/change/")
 
         assert 'name="progress-0-DELETE"' in response.content.decode()
+
+    def test_saving_a_word_keeps_progress_made_since_the_page_was_opened(
+        self, admin_client, word
+    ):
+        progress = WordProgress.objects.create(
+            word=word, step=2, due_on=date(2024, 1, 1)
+        )
+        page = admin_client.get(f"/admin/dailyword/word/{word.id}/change/")
+        forms = [
+            page.context["adminform"].form,
+            page.context["inline_admin_formsets"][0].formset.management_form,
+            page.context["inline_admin_formsets"][0].formset.forms[0],
+        ]
+        data = {}
+        for form in forms:
+            for field in form:
+                value = field.value()
+                data[field.html_name] = "" if value is None else value
+                if field.field.show_hidden_initial:
+                    data[field.html_initial_name] = data[field.html_name]
+        WordProgress.objects.update(step=3, due_on=date(2024, 1, 17))
+
+        response = admin_client.post(
+            f"/admin/dailyword/word/{word.id}/change/",
+            data | {"definition": "Better definition"},
+        )
+
+        assert response.status_code == 302
+        word.refresh_from_db()
+        assert word.definition == "Better definition"
+        progress.refresh_from_db()
+        assert progress.step == 3
+        assert progress.due_on == date(2024, 1, 17)

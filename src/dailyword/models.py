@@ -1,6 +1,9 @@
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
+
+INTERVAL_DAYS = (2, 3, 7, 16, 35, 60)
 
 
 class Timestamped(models.Model):
@@ -70,7 +73,9 @@ class WordProgress(Timestamped):
     """How well a word is known, and when to show it again."""
 
     word = models.OneToOneField(Word, on_delete=models.CASCADE, related_name="progress")
-    step = models.PositiveSmallIntegerField(default=0)
+    step = models.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(len(INTERVAL_DAYS) - 1)]
+    )
     due_on = models.DateField(
         null=True,
         blank=True,
